@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shorts Vault</title>
+
+  <!-- iOS Home Screen PWA Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ShortsVault" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f4c45" />
+
+  <style>
+    :root {
+      --bg: #0b1917;
+      --card: #122623;
+      --card-hover: #17302c;
+      --accent: #f0a830;
+      --primary: #157a6e;
+      --text: #f3f7f6;
+      --muted: #95b2ad;
+      --border: #1e3d38;
+      --danger: #e05a47;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 90px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 25, 23, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-small {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .search-box:focus { border-color: var(--accent); }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .chip.active-cat {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .chip.active-type {
+      background: var(--accent);
+      color: #0b1917;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 16px;
+    }
+
+    .stats {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .card {
+      display: flex;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
+      align-items: flex-start;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 92px;
+      height: 112px;
+      flex-shrink: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #081210;
+      display: block;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .play-badge {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.28);
+      color: #fff;
+      font-size: 24px;
+    }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .badge-cat { background: rgba(21,122,110,0.28); color: #7be3d5; }
+    .badge-type { background: rgba(240,168,48,0.22); color: #ffd17d; }
+
+    .card-note {
+      font-size: 13px;
+      color: #cfe0dd;
+      line-height: 1.4;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .action-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .action-btn.watch { background: var(--primary); border-color: var(--primary); }
+    .action-btn.del { color: #ff9c8f; }
+
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0b1917;
+      font-size: 30px;
+      font-weight: 700;
+      border: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      cursor: pointer;
+      z-index: 30;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding: 18px 18px 26px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    .modal h2 {
+      font-size: 17px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 4px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    textarea { min-height: 82px; resize: vertical; }
+
+    .modal-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #0b1917;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <img src="icon.png" alt="Logo" onerror="this.style.display='none'" />
+      <h1>Shorts Vault</h1>
+    </div>
+    <div class="header-actions">
+      <button class="btn-small" onclick="exportBackup()">Export</button>
+      <button class="btn-small" onclick="document.getElementById('importFile').click()">Import</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>
+  </div>
+
+  <input type="search" id="searchInput" class="search-box" placeholder="Search title, notes, category, or type..." oninput="render()" />
+
+  <div class="chip-row" id="catChips"></div>
+  <div class="chip-row" id="typeChips"></div>
+</header>
+
+<main>
+  <div class="stats">
+    <span id="countText">0 items</span>
+    <span id="filterHint"></span>
+  </div>
+  <div id="listContainer"></div>
+</main>
+
+<button class="fab" onclick="openModal()" aria-label="Add Short">+</button>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2>
+      <span id="modalTitle">Save YouTube Short</span>
+      <button class="btn-small" onclick="closeModal()">✕</button>
+    </h2>
+
+    <input type="hidden" id="editId" />
+
+    <label>YouTube Short / Video Link</label>
+    <input type="url" id="fUrl" placeholder="https://youtube.com/shorts/..." />
+
+    <label>Short Title</label>
+    <input type="text" id="fTitle" placeholder="e.g. Flange alignment tip" />
+
+    <label>Category (Row 1)</label>
+    <select id="fCategory"></select>
+
+    <label>Note Type (Row 2)</label>
+    <select id="fType"></select>
+
+    <label>Your Note / Key Takeaway</label>
+    <textarea id="fNote" placeholder="Write what you want to remember or search later..."></textarea>
+
+    <label>Optional Reminder Date & Time</label>
+    <input type="datetime-local" id="fReminder" />
+
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveItem()">Save Note</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = [
+    "Maintenance / Plant",
+    "Car / Zenix",
+    "Property / Kost",
+    "Apps / Excel VBA",
+    "DIY / Tools",
+    "Self Reflection",
+    "Islam",
+    "Ideas / Other"
+  ];
+
+  const NOTE_TYPES = [
+    "How-To",
+    "Buy / Spec",
+    "Checklist",
+    "Tip / Hack",
+    "Reminder",
+    "Self Reminder",
+    "Teams Reflection",
+    "Doa",
+    "Rules"
+  ];
+
+  const STORAGE_KEY = "shorts_vault_items_v1";
+  let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  let activeCat = "All";
+  let activeType = "All Types";
+
+  function initUI() {
+    const fCat = document.getElementById("fCategory");
+    fCat.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+
+    const fType = document.getElementById("fType");
+    fType.innerHTML = NOTE_TYPES.map(t => `<option value="${t}">${t}</option>`).join("");
+
+    renderChips();
+    render();
+  }
+
+  function renderChips() {
+    const catRow = document.getElementById("catChips");
+    catRow.innerHTML = ["All", ...CATEGORIES].map(c =>
+      `<button class="chip ${activeCat === c ? 'active-cat' : ''}" onclick="setCat('${escapeAttr(c)}')">${c}</button>`
+    ).join("");
+
+    const typeRow = document.getElementById("typeChips");
+    typeRow.innerHTML = ["All Types", ...NOTE_TYPES].map(t =>
+      `<button class="chip ${activeType === t ? 'active-type' : ''}" onclick="setType('${escapeAttr(t)}')">${t}</button>`
+    ).join("");
+  }
+
+  function setCat(c) { activeCat = c; renderChips(); render(); }
+  function setType(t) { activeType = t; renderChips(); render(); }
+
+  function extractVideoId(url) {
+    if (!url) return "";
+    const patterns = [
+      /shorts\/([a-zA-Z0-9_-]{11})/,
+      /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+      /[?&]v=([a-zA-Z0-9_-]{11})/,
+      /embed\/([a-zA-Z0-9_-]{11})/
+    ];
+    for (const p of patterns) {
+      const m = url.match(p);
+      if (m) return m[1];
+    }
+    return "";
+  }
+
+  function saveItem() {
+    const id = document.getElementById("editId").value || Date.now().toString();
+    const url = document.getElementById("fUrl").value.trim();
+    const title = document.getElementById("fTitle").value.trim();
+    const category = document.getElementById("fCategory").value;
+    const type = document.getElementById("fType").value;
+    const note = document.getElementById("fNote").value.trim();
+    const reminder = document.getElementById("fReminder").value;
+
+    if (!url || !title) {
+      alert("Please enter both the YouTube link and a short title.");
+      return;
+    }
+
+    const videoId = extractVideoId(url);
+    const record = { id, url, videoId, title, category, type, note, reminder, updatedAt: new Date().toISOString() };
+
+    const existingIdx = items.findIndex(x => x.id === id);
+    if (existingIdx >= 0) items[existingIdx] = record;
+    else items.unshift(record);
+
+    persist();
+    closeModal();
+    render();
+  }
+
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  function render() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+    const filtered = items.filter(item => {
+      if (activeCat !== "All" && item.category !== activeCat) return false;
+      if (activeType !== "All Types" && item.type !== activeType) return false;
+      if (!q) return true;
+      return `${item.title} ${item.note} ${item.category} ${item.type}`.toLowerCase().includes(q);
+    });
+
+    document.getElementById("countText").textContent = `${filtered.length} saved item${filtered.length === 1 ? '' : 's'}`;
+    document.getElementById("filterHint").textContent = (activeCat !== "All" || activeType !== "All Types") ? "Filtered" : "Showing all";
+
+    const container = document.getElementById("listContainer");
+    if (!filtered.length) {
+      container.innerHTML = `<div class="empty">No saved Shorts match this view yet.<br>Tap <strong>+</strong> to add your first reference note.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => {
+      const thumb = item.videoId ? `https://img.youtube.com/vi/${item.videoId}/hqdefault.jpg` : "";
+      return `
+        <div class="card">
+          <a class="thumb-wrap" href="${escapeAttr(item.url)}" target="_blank" rel="noopener">
+            ${thumb ? `<img src="${thumb}" alt="Video thumbnail" loading="lazy" />` : ""}
+            <span class="play-badge">▶</span>
+          </a>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            <div class="badges">
+              <span class="badge badge-cat">${escapeHtml(item.category)}</span>
+              <span class="badge badge-type">${escapeHtml(item.type)}</span>
+            </div>
+            ${item.note ? `<div class="card-note">${escapeHtml(item.note)}</div>` : ""}
+            <div class="card-actions">
+              <a class="action-btn watch" href="${escapeAttr(item.url)}" target="_blank" rel="noopener">Watch</a>
+              <button class="action-btn" onclick="openModal('${item.id}')">Edit</button>
+              <button class="action-btn" onclick="downloadICS('${item.id}')">Remind (.ics)</button>
+              <button class="action-btn del" onclick="deleteItem('${item.id}')">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function openModal(id = "") {
+    document.getElementById("editId").value = id;
+    if (id) {
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      document.getElementById("modalTitle").textContent = "Edit Short Note";
+      document.getElementById("fUrl").value = item.url;
+      document.getElementById("fTitle").value = item.title;
+      document.getElementById("fCategory").value = item.category;
+      document.getElementById("fType").value = item.type;
+      document.getElementById("fNote").value = item.note || "";
+      document.getElementById("fReminder").value = item.reminder || "";
+    } else {
+      document.getElementById("modalTitle").textContent = "Save YouTube Short";
+      document.getElementById("fUrl").value = "";
+      document.getElementById("fTitle").value = "";
+      document.getElementById("fCategory").value = activeCat !== "All" ? activeCat : CATEGORIES[0];
+      document.getElementById("fType").value = activeType !== "All Types" ? activeType : NOTE_TYPES[0];
+      document.getElementById("fNote").value = "";
+      document.getElementById("fReminder").value = "";
+    }
+    document.getElementById("modalBackdrop").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("modalBackdrop").classList.remove("open");
+  }
+
+  function deleteItem(id) {
+    if (!confirm("Delete this saved Short?")) return;
+    items = items.filter(x => x.id !== id);
+    persist();
+    render();
+  }
+
+  function downloadICS(id) {
+    const item = items.find(x => x.id === id);
+    if (!item) return;
+    const dt = item.reminder ? new Date(item.reminder) : new Date(Date.now() + 86400000);
+    const fmt = d => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const end = new Date(dt.getTime() + 30 * 60000);
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//ShortsVault//EN",
+      "BEGIN:VEVENT",
+      `UID:${item.id}@shortsvault`,
+      `DTSTAMP:${fmt(new Date())}`,
+      `DTSTART:${fmt(dt)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${item.title} [${item.type}]`,
+      `DESCRIPTION:${(item.note || "").replace(/\n/g, "\\n")}\\n${item.url}`,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${item.title.replace(/[^a-z0-9]/gi, "_").slice(0, 30)}.ics`;
+    a.click();
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `shorts-vault-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (Array.isArray(data)) {
+          items = data;
+          persist();
+          render();
+          alert(`Imported ${items.length} items.`);
+        }
+      } catch {
+        alert("Invalid JSON backup file.");
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = "";
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+  function escapeAttr(str) {
+    return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+  }
+
+  initUI();
+</script>
+</body>
+</html>
